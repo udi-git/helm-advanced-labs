@@ -1,0 +1,29 @@
+frontend:
+  replicas: 3
+  resources:
+    cpu: "200m"
+    memory: "256Mi"
+
+database:
+  external: true
+  externalHost: "prod-rds.aws.internal"
+
+  backup:
+    enabled: true
+
+backend:
+  replicas: 4
+
+autoscaling:
+  enabled: true
+  minReplicas: 4
+  maxReplicas: 10
+  targetCPU: 70
+
+ingress:
+  enabled: true
+  host: myapp.example.com
+  tls: true
+
+monitoring:
+  enabled: true

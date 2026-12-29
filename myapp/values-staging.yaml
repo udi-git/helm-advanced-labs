@@ -1,0 +1,22 @@
+frontend:
+  replicas: 2
+
+database:
+  external: false
+
+  backup:
+    enabled: false
+
+backend:
+  replicas: 2
+
+autoscaling:
+  enabled: false
+
+ingress:
+  enabled: true
+  host: staging.myapp.local
+  tls: true
+
+monitoring:
+  enabled: false

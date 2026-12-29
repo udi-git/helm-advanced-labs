@@ -1,0 +1,17 @@
+{{- if .Values.database.backup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-db-backup
+spec:
+  schedule: {{ .Values.database.backupSchedule | default "0 3 * * *" | quote }}
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: backup
+            image: busybox
+            command: ["/bin/sh", "-c", "echo Running daily DB backup..."]
+          restartPolicy: OnFailure
+{{- end }}

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-frontend
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+      - name: frontend
+        image: nginx:1.25-alpine
+        {{- if .Values.frontend.resources }}
+        resources:
+          limits:
+            cpu: {{ .Values.frontend.resources.cpu }}
+            memory: {{ .Values.frontend.resources.memory }}
+        {{- end }}

@@ -1,0 +1,21 @@
+frontend:
+  replicas: 1
+
+database:
+  external: false
+  backup:
+    enabled: false
+
+backend:
+  replicas: 1
+
+autoscaling:
+  enabled: false
+
+ingress:
+  enabled: true
+  host: dev.myapp.local
+  tls: false
+
+monitoring:
+  enabled: false

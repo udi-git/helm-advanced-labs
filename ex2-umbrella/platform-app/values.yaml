@@ -1,0 +1,29 @@
+global:
+  env: prod
+
+auth-service:
+  replicas: 2
+  image: auth-service:1.0
+  team: security
+  costCenter: cc-201
+
+user-service:
+  replicas: 2
+  image: user-service:1.0
+  team: identity
+  costCenter: cc-202
+
+payment-service:
+  replicas: 3
+  image: payment-service:1.0
+  team: billing
+  costCenter: cc-301
+  pdb:
+    minAvailable: 2
+
+notification-service:
+  enabled: true
+  replicas: 1
+  image: notification-service:1.0
+  team: comms
+  costCenter: cc-401

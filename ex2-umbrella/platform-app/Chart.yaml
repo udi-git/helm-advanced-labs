@@ -1,0 +1,18 @@
+apiVersion: v2
+name: platform-app
+description: Umbrella chart orchestrating auth, user, payment, and notification services
+version: 0.1.0
+dependencies:
+  - name: auth-service
+    version: 0.1.0
+    repository: "file://../services/auth-service"
+  - name: user-service
+    version: 0.1.0
+    repository: "file://../services/user-service"
+  - name: payment-service
+    version: 0.1.0
+    repository: "file://../services/payment-service"
+  - name: notification-service
+    version: 0.1.0
+    repository: "file://../services/notification-service"
+    condition: notification-service.enabled

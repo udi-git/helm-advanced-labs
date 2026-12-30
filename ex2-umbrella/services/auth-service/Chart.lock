@@ -1,0 +1,6 @@
+dependencies:
+- name: common-lib
+  repository: file://../../common-lib
+  version: 0.1.0
+digest: sha256:84a49baa1e16627086a851ddc73c83d86f89ff6fa049abc130cc5e2a248d6a6e
+generated: "2026-12-29T16:35:27.30620418+02:00"

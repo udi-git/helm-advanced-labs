@@ -1,0 +1,26 @@
+{{- if .Values.prometheus.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-canary-alerts
+  labels:
+    app: {{ .Release.Name }}
+spec:
+  groups:
+    - name: canary.rules
+      rules:
+        - alert: CanaryErrorRateHigh
+          expr: |
+            (
+              sum(rate(http_requests_total{app="{{ .Release.Name }}",slot="green",status=~"5.."}[2m]))
+              /
+              sum(rate(http_requests_total{app="{{ .Release.Name }}",slot="green"}[2m]))
+            ) * 100 > 2
+          for: 5m
+          labels:
+            severity: critical
+            slot: green
+          annotations:
+            summary: "High 5xx error rate on green deployment ({{ .Release.Name }})"
+            description: "Error rate exceeded 2% over the last 5 minutes."
+{{- end }}

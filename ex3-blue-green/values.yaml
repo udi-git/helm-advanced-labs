@@ -1,0 +1,35 @@
+activeSlot: blue
+
+blue:
+  replicas: 2
+  image:
+    repository: nginx
+    tag: "1.25-alpine"
+
+green:
+  replicas: 0
+  image:
+    repository: nginx
+    tag: "1.27-alpine"
+
+service:
+  port: 80
+  targetPort: 80
+
+ingress:
+  className: nginx
+  host: app.local
+
+canary:
+  weight: 0
+  tests:
+    endpoint: /api/health
+    expectedStatus: 201
+
+rollback:
+  enabled: false
+
+prometheus:
+  enabled: true
+  path: /metrics
+  port: "80"

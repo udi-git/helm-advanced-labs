@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-blue
+  labels:
+    app: {{ .Release.Name }}
+    slot: blue
+spec:
+  replicas: {{ .Values.blue.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+      slot: blue
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+        slot: blue
+      annotations:
+        prometheus.io/scrape: {{ .Values.prometheus.enabled | quote }}
+        prometheus.io/path: {{ .Values.prometheus.path | quote }}
+        prometheus.io/port: {{ .Values.prometheus.port | quote }}
+    spec:
+      containers:
+        - name: app
+          image: "{{ .Values.blue.image.repository }}:{{ .Values.blue.image.tag }}"
+          ports:
+            - containerPort: {{ .Values.service.targetPort }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-green
+  labels:
+    app: {{ .Release.Name }}
+    slot: green
+spec:
+  replicas: {{ .Values.green.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+      slot: green
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+        slot: green
+      annotations:
+        prometheus.io/scrape: {{ .Values.prometheus.enabled | quote }}
+        prometheus.io/path: {{ .Values.prometheus.path | quote }}
+        prometheus.io/port: {{ .Values.prometheus.port | quote }}
+    spec:
+      containers:
+        - name: app
+          image: "{{ .Values.green.image.repository }}:{{ .Values.green.image.tag }}"
+          ports:
+            - containerPort: {{ .Values.service.targetPort }}

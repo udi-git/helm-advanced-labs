@@ -1,0 +1,132 @@
+{{- if not .Values.rollback.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-scale-green
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  template:
+    spec:
+      serviceAccountName: {{ .Release.Name }}-deployer
+      restartPolicy: Never
+      containers:
+        - name: scale-green
+          image: bitnami/kubectl:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              BLUE_REPLICAS=$(kubectl get deployment {{ .Release.Name }}-blue -n {{ .Release.Namespace }} -o jsonpath='{.spec.replicas}')
+              echo "Scaling green to $BLUE_REPLICAS replicas..."
+              kubectl patch deployment {{ .Release.Name }}-green -n {{ .Release.Namespace }} -p "{\"spec\":{\"replicas\":${BLUE_REPLICAS}}}"
+              kubectl rollout status deployment/{{ .Release.Name }}-green -n {{ .Release.Namespace }} --timeout=120s
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-smoke-test
+  annotations:
+    "helm.sh/hook": post-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  template:
+    spec:
+      serviceAccountName: {{ .Release.Name }}-deployer
+      restartPolicy: Never
+      volumes:
+        - name: test-results
+          emptyDir: {}
+      initContainers:
+        - name: curl-check
+          image: curlimages/curl:latest
+          volumeMounts:
+            - name: test-results
+              mountPath: /results
+          command:
+            - /bin/sh
+            - -c
+            - |
+              URL="http://{{ .Release.Name }}-green.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}{{ .Values.canary.tests.endpoint }}"
+              curl -s -o /dev/null -w "%{http_code} %{time_total}" "$URL" > /results/output.txt
+      containers:
+        - name: assert-results
+          image: busybox:latest
+          volumeMounts:
+            - name: test-results
+              mountPath: /results
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              STATUS=$(awk '{print $1}' /results/output.txt)
+              TIME_SEC=$(awk '{print $2}' /results/output.txt)
+              echo "HTTP Status: $STATUS | Time: ${TIME_SEC}s"
+              if [ "$STATUS" != "{{ .Values.canary.tests.expectedStatus }}" ]; then
+                echo "Smoke test FAILED: expected status {{ .Values.canary.tests.expectedStatus }}, got $STATUS"
+                exit 1
+              fi
+              TIME_OK=$(awk -v t="$TIME_SEC" 'BEGIN { print (t < 0.5) ? "yes" : "no" }')
+              if [ "$TIME_OK" != "yes" ]; then
+                echo "Smoke test FAILED: response time ${TIME_SEC}s exceeded 500ms"
+                exit 1
+              fi
+              echo "Smoke test PASSED"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-cutover
+  annotations:
+    "helm.sh/hook": post-upgrade
+    "helm.sh/hook-weight": "5"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  template:
+    spec:
+      serviceAccountName: {{ .Release.Name }}-deployer
+      restartPolicy: Never
+      containers:
+        - name: cutover
+          image: bitnami/kubectl:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              echo "Smoke tests passed (weight 0). Switching primary Service to green..."
+              kubectl patch service {{ .Release.Name }}-primary -n {{ .Release.Namespace }} -p '{"spec":{"selector":{"slot":"green"}}}'
+              echo "Scaling blue deployment down to 0..."
+              kubectl patch deployment {{ .Release.Name }}-blue -n {{ .Release.Namespace }} -p '{"spec":{"replicas":0}}'
+{{- else }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-rollback
+  annotations:
+    "helm.sh/hook": post-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  template:
+    spec:
+      serviceAccountName: {{ .Release.Name }}-deployer
+      restartPolicy: Never
+      containers:
+        - name: rollback
+          image: bitnami/kubectl:latest
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              echo "Rolling back primary Service to blue..."
+              kubectl patch service {{ .Release.Name }}-primary -n {{ .Release.Namespace }} -p '{"spec":{"selector":{"slot":"blue"}}}'
+              echo "Scaling green deployment down to 0..."
+              kubectl patch deployment {{ .Release.Name }}-green -n {{ .Release.Namespace }} -p '{"spec":{"replicas":0}}'
+{{- end }}
